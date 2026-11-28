@@ -134,6 +134,7 @@ agent_tools() {  # this script itself is a command over SSH: the shell agents on
     command -v "$tool" > /dev/null || missing="$missing $tool"
   done
   [[ -x /usr/sbin/smartctl ]] || missing="$missing smartctl"  # in sbin: agents run it with sudo
+  [[ -e /usr/include/liburing.h ]] || missing="$missing liburing-dev"  # RocksDB (Tuwunel) builds against it
   [[ -z $missing ]] || { echo "missing:$missing"; return 1; }
   python3 -m venv --without-pip /tmp/venv-check && rm -rf /tmp/venv-check
 }
