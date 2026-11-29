@@ -15,7 +15,7 @@ It is Debian 13 plus three layers, each of which does one job and can be used on
 
 To install on a machine:
 
-- an x86-64 (amd64) PC or laptop that starts through UEFI;
+- an x86-64 (amd64) PC or laptop that starts through UEFI or an old BIOS;
 - a USB stick for the ISO: Ventoy, or a stick of its own;
 - for the option "only its free space", a disk with at least 10 GB unallocated (see
   [Install on a real machine](#install-on-a-real-machine)).
@@ -158,8 +158,9 @@ each a little differently. So:
 ## Install on a real machine
 
 Copy the ISO onto a Ventoy stick next to the others (`make usb DIR=/run/media/$USER/Ventoy/ISO`, nothing is
-erased), or write it to a stick of its own. The machine has to start through **UEFI**; Secure Boot may stay on
-(Debian's boot loader is signed).
+erased), or write it to a stick of its own. The machine starts through **UEFI** (Secure Boot may stay on,
+Debian's boot loader is signed) or through an old BIOS without UEFI (laptops from about 2012 and older): the
+ISO then shows the same one entry, and the disk gets a 1 MB partition #1 for GRUB in front of the other two.
 
 The installer asks in this order, then needs nobody:
 
@@ -271,6 +272,7 @@ make check      # static checks and self-tests, also of the parts; seconds
 make check-channel # APT channel integration tests on Debian (git, make, gnupg, gpgv, dpkg-dev); no root
 make iso        # the ISO into ~/.cache/karchi-os-headless-debian/out; the first run downloads about 0.9 GB
 make vm-test    # install without network into a fresh VM, two starts with a power cut between, checks
+KARCHI_FIRMWARE=bios make vm-test  # the same in a VM with an old BIOS instead of UEFI
 ```
 
 None of it needs root. The build runs in the official `debian:trixie-slim` under bubblewrap, which

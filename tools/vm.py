@@ -12,6 +12,8 @@
   vm.py key <combo...>  press keys in the running VM: ret, tab, down, meta_l-d, alt-f4
   vm.py type <text>     type text
   vm.py shot            PNG of the screen once it has stopped changing; prints its path
+
+KARCHI_FIRMWARE=bios in front of any of them: the VM starts through an old BIOS (SeaBIOS) instead of UEFI.
 """
 import json
 import os
@@ -34,6 +36,7 @@ OVMF_CODE, OVMF_VARS = next(
     ((code, code.with_name(code.name.replace('CODE', 'VARS'))) for code in
      (Path('/usr/share/edk2/x64/OVMF_CODE.4m.fd'), Path('/usr/share/OVMF/OVMF_CODE_4M.fd')) if code.exists()),
     (Path('/usr/share/edk2/x64/OVMF_CODE.4m.fd'), Path('/usr/share/edk2/x64/OVMF_VARS.4m.fd')))
+BIOS = os.environ.get('KARCHI_FIRMWARE') == 'bios'
 USER = 'karchi'
 GiB = 1024**3
 
@@ -111,8 +114,8 @@ def qemu(log, *args, cache='writeback'):
         '-smp', CONF['TEST_CPUS'], '-m', CONF['TEST_RAM_MB'], '-display', 'none', '-vga', 'std', '-daemonize',
         '-pidfile', VM / 'test.pid', '-qmp', f'unix:{sock},server=on,wait=off', '-serial', f'file:{VM / log}',
         '-device', 'virtio-rng-pci',
-        '-drive', f'if=pflash,format=raw,unit=0,readonly=on,file={OVMF_CODE}',
-        '-drive', f'if=pflash,format=raw,unit=1,file={VM / "test-vars.fd"}',
+        *(() if BIOS else ('-drive', f'if=pflash,format=raw,unit=0,readonly=on,file={OVMF_CODE}',
+                           '-drive', f'if=pflash,format=raw,unit=1,file={VM / "test-vars.fd"}')),
         '-drive', f'if=virtio,format=raw,cache={cache},file={VM / "test.img"}', *args)
 
 
@@ -220,7 +223,8 @@ def fresh_machine():
     VM.mkdir(parents=True, exist_ok=True)
     run('chattr', '+C', VM, check=False, capture_output=True)  # on btrfs: a disk image without copy-on-write
     fresh_disk('test.img', int(CONF['TEST_DISK_GB']))
-    shutil.copy(OVMF_VARS, VM / 'test-vars.fd')
+    if not BIOS:
+        shutil.copy(OVMF_VARS, VM / 'test-vars.fd')
 
 
 def stick(image):

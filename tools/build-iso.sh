@@ -25,7 +25,7 @@ if [[ ! -e $netinst ]]; then
 fi
 
 rm -rf "$work"
-mkdir -p "$pool" "$apt"/{lists,archives}/partial "$stage"/{install.amd,boot/grub} /cache/out
+mkdir -p "$pool" "$apt"/{lists,archives}/partial "$stage"/{install.amd,boot/grub,isolinux} /cache/out
 debconf-set-selections --checkonly /repo/iso/preseed.cfg
 
 # --- our packages --------------------------------------------------------------------------------------------
@@ -66,8 +66,9 @@ xorriso -osirrox on -indev "$netinst" \
   -extract /install.amd/initrd.gz "$stage/install.amd/initrd.gz" \
   -extract /install.amd/vmlinuz "$work/vmlinuz" \
   -extract /boot/grub/grub.cfg "$work/grub.cfg" \
+  -extract /isolinux/isolinux.cfg "$work/isolinux.cfg" \
   -extract /md5sum.txt "$work/md5sum.txt" 2> /dev/null
-chmod u+w "$stage/install.amd/initrd.gz" "$work"/{grub.cfg,md5sum.txt}
+chmod u+w "$stage/install.amd/initrd.gz" "$work"/{grub.cfg,isolinux.cfg,md5sum.txt}
 # The kernel unpacks every archive of an initrd in turn: ours adds /preseed.cfg, which the installer reads
 # before its first question, and replaces two files of the installer so that it knows Slovak QWERTY: its table
 # of keymaps, and the list of keyboards its question accepts. An answer that is not in that list debconf
@@ -99,6 +100,10 @@ kept=$(chroot "$installer" sh -c '
 (cd "$work/initrd" && printf '%s\n' preseed.cfg "$keymaps" "$templates" | cpio --quiet -o -H newc -R 0:0 | gzip -9) >> "$stage/install.amd/initrd.gz"
 # The netinst's menu up to its first entry (font, colours, theme), then our one entry.
 { sed '/^menuentry/,$d' "$work/grub.cfg"; cat /repo/iso/grub-entry.cfg; } > "$stage/boot/grub/grub.cfg"
+# The same entry for an old BIOS (isolinux): the netinst's start file with our 5 seconds, our menu.
+sed 's/^timeout 0$/timeout 50/' "$work/isolinux.cfg" > "$stage/isolinux/isolinux.cfg"
+grep -qx 'timeout 50' "$stage/isolinux/isolinux.cfg" || { echo 'the netinst isolinux.cfg has no "timeout 0"' >&2; exit 1; }
+cp /repo/iso/isolinux-menu.cfg "$stage/isolinux/menu.cfg"
 (cd "$stage" && find . -type f | sort | xargs md5sum) > "$work/md5sum.ours"
 { grep -vFf <(sed 's/^[^ ]*//' "$work/md5sum.ours") "$work/md5sum.txt"; cat "$work/md5sum.ours"; } > "$stage/md5sum.txt"
 
