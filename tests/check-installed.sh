@@ -46,6 +46,12 @@ swap_is_zram() {
   [[ $devices == /dev/zram0 ]] || { echo "swap on: ${devices:-nothing}"; return 1; }
 }
 
+bios_boot_only_without_uefi() {  # the 1 MB partition GRUB needs on GPT with an old BIOS, and only there
+  local found=no
+  lsblk -rno PARTTYPE | grep -qix 21686148-6449-6e6f-744e-656564454649 && found=yes
+  if [[ -d /sys/firmware/efi ]]; then [[ $found == no ]]; else [[ $found == yes ]]; fi
+}
+
 root_locked() { [[ $(sudo passwd -S root | cut -d' ' -f2) == L ]]; }
 
 wifi_from_installer() {
@@ -158,6 +164,7 @@ memory=$(free -m | awk '/^Mem:/ { print $3 }')
 check 'the system is up, no failed service' no_failed_units
 check 'the root is btrfs' grep -q ' / btrfs .*subvol=/@rootfs' /proc/mounts
 check 'the EFI partition is mounted' mountpoint -q /boot/efi
+check 'a BIOS boot partition only when started without UEFI' bios_boot_only_without_uefi
 check 'swap is compressed memory, no partition' swap_is_zram
 check 'name of the machine (the default of the installer)' test "$(hostname)" = karchi-server
 check 'time zone from our question' test "$(readlink -f /etc/localtime)" = /usr/share/zoneinfo/Europe/Prague

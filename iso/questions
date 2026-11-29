@@ -158,6 +158,13 @@ if [ -z "$disk_given" ] && [ -n "$choices" ]; then  # no disk at all: the instal
       ;;
   esac
 fi
+# An old BIOS (no UEFI) starts GRUB from a GPT disk only with a 1 MB partition of its own, made first. Debian
+# keeps such recipes apart for BIOS and UEFI; partman-auto has no word for "only on BIOS" inside one recipe.
+if [ ! -d /sys/firmware/efi ]; then
+  db_get partman-auto/expert_recipe
+  db_set partman-auto/expert_recipe "karchi :: 1 1 1 free \$iflabel{ gpt } \$reusemethod{ } method{ biosgrub } . ${RET#*::}"
+  logger -t karchi "old BIOS: a BIOS boot partition goes first"
+fi
 # With an old BIOS GRUB goes to the start of a disk, and the installer would ask which one, the stick among
 # them. It goes to the disk the system goes to. With UEFI this answer is not used.
 db_get partman-auto/disk
