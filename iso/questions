@@ -158,4 +158,11 @@ if [ -z "$disk_given" ] && [ -n "$choices" ]; then  # no disk at all: the instal
       ;;
   esac
 fi
+# With an old BIOS GRUB goes to the start of a disk, and the installer would ask which one, the stick among
+# them. It goes to the disk the system goes to. With UEFI this answer is not used.
+db_get partman-auto/disk
+if [ -n "$RET" ]; then
+  db_set grub-installer/bootdev "$RET"
+  db_fset grub-installer/bootdev seen true
+fi
 db_settitle debian-installer/partman-base/title
