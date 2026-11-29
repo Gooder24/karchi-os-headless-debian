@@ -47,8 +47,11 @@ swap_is_zram() {
 }
 
 bios_boot_only_without_uefi() {  # the 1 MB partition GRUB needs on GPT with an old BIOS, and only there
-  local found=no
-  lsblk -rno PARTTYPE | grep -qix 21686148-6449-6e6f-744e-656564454649 && found=yes
+  local found=no disk
+  # the disk the system is on (through LUKS or LVM too), not any other disk
+  disk=$(lsblk -nrspo NAME,TYPE "$(findmnt -nvo SOURCE /)" | awk '$2 == "disk" { print $1; exit }')
+  [[ -n $disk ]] || { echo 'no disk under /'; return 1; }
+  lsblk -rno PARTTYPE "$disk" | grep -qix 21686148-6449-6e6f-744e-656564454649 && found=yes
   if [[ -d /sys/firmware/efi ]]; then [[ $found == no ]]; else [[ $found == yes ]]; fi
 }
 
