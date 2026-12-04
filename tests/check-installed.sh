@@ -55,6 +55,12 @@ bios_boot_only_without_uefi() {  # the 1 MB partition GRUB needs on GPT with an 
   if [[ -d /sys/firmware/efi ]]; then [[ $found == no ]]; else [[ $found == yes ]]; fi
 }
 
+bios_finds_the_disk() {  # some old BIOSes (HP 620) start only a disk with an active MBR entry, on GPT too
+  local disk
+  disk=$(lsblk -nrspo NAME,TYPE "$(findmnt -nvo SOURCE /)" | awk '$2 == "disk" { print $1; exit }')
+  [[ -d /sys/firmware/efi ]] || [[ $(sudo dd if="$disk" bs=1 skip=446 count=1 status=none | base64) == gA== ]]
+}
+
 root_locked() { [[ $(sudo passwd -S root | cut -d' ' -f2) == L ]]; }
 
 wifi_from_installer() {
@@ -168,6 +174,7 @@ check 'the system is up, no failed service' no_failed_units
 check 'the root is btrfs' grep -q ' / btrfs .*subvol=/@rootfs' /proc/mounts
 check 'the EFI partition is mounted' mountpoint -q /boot/efi
 check 'a BIOS boot partition only when started without UEFI' bios_boot_only_without_uefi
+check 'an old BIOS sees the disk as bootable (active MBR entry)' bios_finds_the_disk
 check 'swap is compressed memory, no partition' swap_is_zram
 check 'name of the machine (the default of the installer)' test "$(hostname)" = karchi-server
 check 'time zone from our question' test "$(readlink -f /etc/localtime)" = /usr/share/zoneinfo/Europe/Prague
