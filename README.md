@@ -125,7 +125,8 @@ For Claude Code to say when it works, merge `/usr/share/reboot-when-idle/claude-
 
 `karchi-doctor`, on the console or over SSH, as yourself: failed services, the network and Tailscale, then
 `laptop-server check` and what `reboot-when-idle status` says needs a look. `ok`, `WARN` with what to do by hand,
-`FAIL` with exit code 1.
+`FAIL` with exit code 1. A machine's own checks are executables in `~/.config/karchi-doctor.d`:
+each prints its own `ok`/`WARN`/`FAIL` lines and exits non-zero when what it checks is broken.
 
 ### 6. What agents get (this repository)
 
