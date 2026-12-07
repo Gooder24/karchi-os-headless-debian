@@ -66,8 +66,8 @@ if command -v disk-strazca > /dev/null; then
   if disk=$(disk-strazca riadok 2>&1); then
     printf '%s\n' "$disk"
     grep -q '^FAIL' <<< "$disk" && failed=1
-  else
-    warn "disk-strazca riadok does not work: $(head -1 <<< "$disk")"
+  else  # still the line, straight from df, without its thresholds
+    warn "disk /: $(df -h --output=avail / | tail -1 | tr -d ' ') free, $(df --output=pcent / | tail -1 | tr -d ' ') used; disk-strazca riadok does not work: $(head -1 <<< "$disk")"
   fi
 fi
 
