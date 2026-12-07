@@ -18,6 +18,8 @@ unattended, several at a time, next to long-running services. `karchi-doctor` sa
 ## Sharing the machine
 - Before a heavy job (a VM, an ISO or a large build, several browsers) look at `free -h` and `uptime`. With less
   than 2 GB available, or a load above `nproc`, wait or make the job smaller.
+  A job that writes gigabytes (an ISO, a VM disk, a model) also looks at `df -h /` first: `karchi-doctor` says FAIL
+  below 5 GB free, and a full disk stops T3's database and every agent.
 - When memory runs out, earlyoom ends the largest browser, VM or compiler first and never the agents, T3, SSH or
   Tailscale. "Killed" with no other error means memory ran out, not a bug in the code.
 - A long job outside an agent turn: `reboot-when-idle hold <command>` keeps the nightly update reboot away while it
