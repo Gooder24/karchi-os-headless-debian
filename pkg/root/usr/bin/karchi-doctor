@@ -84,4 +84,17 @@ memory=$(awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo)
 if ((memory < 1024)); then
   warn "only $memory MB of memory available: $(ps -eo comm --sort=-rss | sed -n '2,4p' | paste -sd, -) take the most"
 fi
+
+# Checks of this machine's own (e.g. skuska-obnovy, the weekly restore test of a backup): every executable in
+# ~/.config/karchi-doctor.d prints its own ok/WARN/FAIL lines and exits non-zero when what it checks is broken.
+if compgen -G "$HOME/.config/karchi-doctor.d/*" > /dev/null; then
+  echo 'this machine (~/.config/karchi-doctor.d)'
+  for part in "$HOME"/.config/karchi-doctor.d/*; do
+    if [[ ! -x $part ]]; then
+      warn "$part is not executable: chmod +x $part"
+    elif ! timeout 60 "$part"; then
+      failed=1
+    fi
+  done
+fi
 exit $failed
