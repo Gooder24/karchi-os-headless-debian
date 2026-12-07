@@ -60,6 +60,17 @@ case $(tailscale status --json 2> /dev/null | sed -n 's/.*"BackendState": *"\([^
   *) printf 'FAIL  %s\n' 'Tailscale does not answer'; failed=1 ;;
 esac
 
+# The line "disk": room left on / now, and where it went at the last daily run. disk-strazca comes from karchi-skills
+# (github.com/Gooder24/Karchi-skills.md) and holds the thresholds; a machine without it gets no line.
+if command -v disk-strazca > /dev/null; then
+  if disk=$(disk-strazca riadok 2>&1); then
+    printf '%s\n' "$disk"
+    grep -q '^FAIL' <<< "$disk" && failed=1
+  else
+    warn "disk-strazca riadok does not work: $(head -1 <<< "$disk")"
+  fi
+fi
+
 echo 'the laptop (laptop-server check)'
 laptop-server check || failed=1
 
