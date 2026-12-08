@@ -198,6 +198,7 @@ check 'agents find their tools in a command over SSH' agent_tools
 check 'Claude Code reads the description of this machine' grep -q 'KarchiOS Headless agent box' /etc/claude-code/CLAUDE.md
 check 'earlyoom ends a browser or VM first, never an agent' earlyoom_rules
 check '/tmp is on the disk, not in memory' not test "$(findmnt -no FSTYPE /tmp)" = tmpfs
+check '/tmp forgets what is 3 days old' eval 'systemd-tmpfiles --cat-config 2>/dev/null | grep -qx "q /tmp 1777 root root 3d"'
 check "the user's services run without a login" test -e "/var/lib/systemd/linger/$USER"
 check 'karchi-doctor finds nothing broken' karchi-doctor
 check "light: $packages packages, $disk MB on disk, $memory MB of memory" budget

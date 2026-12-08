@@ -17,7 +17,7 @@ getent group sudo | cut -d: -f4 | tr ',' '\n' | while read -r user; do
 done
 # /tmp goes back to the disk (Debian 13 made it a tmpfs of half the memory). Agents leave browser profiles, builds and
 # test files there; in a tmpfs they take memory until the next reboot: 4.4 GB of 15.6 on asus, 0.8 of 3.8 on dell
-# (2026-11-09). On the disk they take disk, and systemd-tmpfiles still clears what is 10 days old. Once, at the
+# (2026-11-09). On the disk they take disk, and systemd-tmpfiles clears what is 3 days old (etc/tmpfiles.d/tmp.conf). Once, at the
 # installation or the upgrade that brings it, so that an "unmask" by hand stays. Takes effect at the next start.
 if [ -z "${2:-}" ] || dpkg --compare-versions "$2" lt 2026.11.09; then
   systemctl mask tmp.mount > /dev/null 2>&1 || true
