@@ -22,6 +22,7 @@ unattended, several at a time, next to long-running services. `karchi-doctor` sa
   below 5 GB free, and a full disk stops T3's database and every agent.
 - When memory runs out, earlyoom ends the largest browser, VM or compiler first and never the agents, T3, SSH or
   Tailscale. "Killed" with no other error means memory ran out, not a bug in the code.
+- /tmp is on the disk and forgets what nobody touched for 3 days; keep what must last longer under your home.
 - A long job outside an agent turn: `reboot-when-idle hold <command>` keeps the nightly update reboot away while it
   runs. Agent turns and their background commands already count.
 - A server you start listens on 127.0.0.1 or the Tailscale address, on a free port (`ss -ltn`). Stop it when you
