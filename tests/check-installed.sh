@@ -145,7 +145,7 @@ agent_tools() {  # this script itself is a command over SSH: the shell agents on
   local tool missing=
   [[ :$PATH: == *":$HOME/.local/bin:"* ]] || { echo "PATH=$PATH"; return 1; }
   for tool in git rg jq xxd file sqlite3 dig unzip zip rsync bc column tmux make gcc bwrap socat chromium \
-      orca Xvfb xdotool speech-dispatcher lxterminal; do
+      orca Xvfb xauth xdotool speech-dispatcher lxterminal; do
     command -v "$tool" > /dev/null || missing="$missing $tool"
   done
   [[ -x /usr/sbin/smartctl ]] || missing="$missing smartctl"  # in sbin: agents run it with sudo
