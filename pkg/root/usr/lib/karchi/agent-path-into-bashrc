@@ -35,7 +35,7 @@ if [ "${1:-}" = --self-test ]; then
   # What the line does: a non-interactive SSH command finds ~/.local/bin and an existing ~/.bun/bin, once.
   mkdir -p "$dir/.bun/bin"
   path=$(HOME=$dir PATH=/usr/bin:/bin sh -c '. "$1"; . "$1"; echo "$PATH"' - "$(dirname "$0")/agent-path")
-  [ "$path" = "$dir/.local/bin:$dir/.bun/bin:/usr/bin:/bin" ] || { echo "PATH=$path"; exit 1; }
+  [ "$path" = "$dir/.local/bin:$dir/.bun/bin:/usr/bin:/bin:/usr/sbin" ] || { echo "PATH=$path"; exit 1; }
   echo 'agent-path-into-bashrc: self-test ok'
   exit
 fi

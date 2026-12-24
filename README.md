@@ -147,7 +147,7 @@ each a little differently. So:
 
 | feature | why |
 |---|---|
-| the tools agents reach for are installed: `rg`, `jq`, `xxd`, `file`, `sqlite3`, `dig`, `unzip`, `zip`, `rsync`, `bc`, `column`, `tmux`, `git`, a compiler, `python3 -m venv` | a turn does not stop at `command not found` and then install it, differently on every machine |
+| the tools agents reach for are installed: `ffmpeg`, `pdftoppm`, `lua`, `fuser`, Python's PIL, yaml, pypdf, numpy and openpyxl, `rg`, `jq`, `xxd`, `file`, `sqlite3`, `dig`, `unzip`, `zip`, `rsync`, `bc`, `column`, `tmux`, `git`, a compiler, `python3 -m venv` | a turn does not stop at `command not found` and then install it, differently on every machine |
 | the first line of the user's `~/.bashrc` reads `/usr/lib/karchi/agent-path` | Tailscale SSH runs a command in a shell that never reads `~/.profile`, and the rest of `~/.bashrc` stops there; now `ssh box 'claude -p …'` finds what is in `~/.local/bin`, `~/.bun/bin`, `~/.cargo/bin`, `~/go/bin` and mise |
 | `chromium` and an emoji font | agents check web pages and UIs headless (`--screenshot`, Playwright with `/usr/bin/chromium`) without downloading a browser of their own |
 | Orca, `speech-dispatcher`, `xvfb` with `xauth` (`xvfb-run` needs it), `xdotool` and `lxterminal` | agents check how a README, a page or a command's output sounds with a screen reader: Orca runs in its own Xvfb, and `citacka` from karchi-skills writes down what it says |

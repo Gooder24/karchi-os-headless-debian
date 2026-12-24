@@ -22,6 +22,11 @@ done
 if [ -z "${2:-}" ] || dpkg --compare-versions "$2" lt 2026.11.09; then
   systemctl mask tmp.mount > /dev/null 2>&1 || true
 fi
+# UPower comes with chromium and a server asks it nothing. On asus it spun on one core for 38 hours (2026-12-24).
+if [ -z "${2:-}" ] || dpkg --compare-versions "$2" lt "1:0.52~"; then
+  systemctl mask upower.service > /dev/null 2>&1 || true
+  if [ -d /run/systemd/system ]; then systemctl stop upower.service || true; fi
+fi
 # earlyoom now starts with the rules of its drop-in (10-karchi.conf).
 if [ -d /run/systemd/system ]; then
   systemctl daemon-reload || true

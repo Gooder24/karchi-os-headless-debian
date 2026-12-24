@@ -11,4 +11,6 @@ for _karchi_dir in "$HOME/.local/share/mise/shims" "$HOME/.local/share/vite-plus
   esac
 done
 unset _karchi_dir
+# sysctl, zramctl and smartctl live here; Debian gives this folder only to root.
+case :$PATH: in *:/usr/sbin:*) ;; *) PATH=$PATH:/usr/sbin ;; esac
 export PATH

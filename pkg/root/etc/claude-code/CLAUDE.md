@@ -5,7 +5,8 @@ unattended, several at a time, next to long-running services. `karchi-doctor` sa
 
 ## Tools
 - Every shell has them, a command over SSH (`ssh <box> '<command>'`) too: git, rg, jq, xxd, file, sqlite3, dig,
-  unzip, zip, rsync, bc, column, tmux, make, gcc, python3 with venv, chromium, and what users install into
+  unzip, zip, rsync, bc, column, tmux, make, gcc, ffmpeg, pdftoppm, fuser, lua, chromium, python3 with venv, PIL, yaml,
+  pypdf, numpy and openpyxl, and what users install into
   `~/.local/bin`, `~/.bun/bin`, `~/.cargo/bin`, `~/go/bin` or mise (`/usr/lib/karchi/agent-path`).
 - Disk health: `sudo smartctl -H -A /dev/<disk>` (smartmontools; `smartd` watches the disks and logs to the journal).
 - Screen reader checks: Orca runs without a display or sound in its own Xvfb (orca, speech-dispatcher, xvfb,

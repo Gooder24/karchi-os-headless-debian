@@ -144,7 +144,7 @@ battery_limit_ready() {  # the VM has no battery: the service ran and found noth
 agent_tools() {  # this script itself is a command over SSH: the shell agents on other machines reach this one with
   local tool missing=
   [[ :$PATH: == *":$HOME/.local/bin:"* ]] || { echo "PATH=$PATH"; return 1; }
-  for tool in git rg jq xxd file sqlite3 dig unzip zip rsync bc column tmux make gcc bwrap socat chromium \
+  for tool in ffmpeg pdftoppm lua fuser sysctl git rg jq xxd file sqlite3 dig unzip zip rsync bc column tmux make gcc bwrap socat chromium \
       orca Xvfb xauth xdotool speech-dispatcher lxterminal; do
     command -v "$tool" > /dev/null || missing="$missing $tool"
   done
