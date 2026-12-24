@@ -141,6 +141,23 @@ battery_limit_ready() {  # the VM has no battery: the service ran and found noth
   [[ $(systemctl show -p Result --value laptop-server-battery) == success && -z $(laptop-server battery) ]]
 }
 
+speech_waits() {  # espeakup is there, off, and does not speak even when something starts it; the greeting has its logo
+  command -v espeakup > /dev/null || { echo 'no espeakup'; return 1; }
+  not systemctl is-enabled --quiet espeakup || { echo 'espeakup starts with the system'; return 1; }
+  sudo systemctl start espeakup
+  not systemctl is-active --quiet espeakup || { echo 'espeakup runs without /etc/karchi/screen-reader'; return 1; }
+}
+
+speech_on_request() {  # as the README says to turn it on, and off again; a VM without a sound card cannot be heard
+  local with without
+  without=$(bash -lic true 2> /dev/null | wc -l)
+  sudo mkdir -p /etc/karchi && sudo touch /etc/karchi/screen-reader && sudo systemctl enable --quiet espeakup || return 1
+  with=$(bash -lic true 2> /dev/null | wc -l)
+  sudo modprobe speakup_soft && [[ -e /dev/softsynth ]] || { echo 'no /dev/softsynth'; return 1; }
+  sudo rm /etc/karchi/screen-reader && sudo systemctl disable --quiet espeakup && sudo modprobe -r speakup_soft || return 1
+  [[ $with -gt 5 && $without -gt $with ]] || { echo "the greeting has $without lines, $with with a screen reader"; return 1; }
+}
+
 agent_tools() {  # this script itself is a command over SSH: the shell agents on other machines reach this one with
   local tool missing=
   [[ :$PATH: == *":$HOME/.local/bin:"* ]] || { echo "PATH=$PATH"; return 1; }
@@ -187,6 +204,8 @@ check 'Wi-Fi network from the installer is known to iwd' wifi_from_installer
 check 'Tailscale waits for a login' tailscale_waits
 check 'fastfetch greets at login and leaves the display off, also when run by hand' login_summary
 check 'the display went off after the start' display_off
+check 'speech on the console is installed and silent' speech_waits
+check 'one command makes the console speak and takes the logo away' speech_on_request
 check 'the console keyboard is Slovak QWERTY, the font has its letters' keyboard
 check 'the boot menu does not wait' sudo grep -q '^ *set timeout=0' /boot/grub/grub.cfg
 check 'GRUB keeps the kernel that works, a new one starts on trial' reboot_on_trial

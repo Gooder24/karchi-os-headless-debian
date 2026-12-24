@@ -1,5 +1,5 @@
 #!/bin/bash
-# What iso/late asks of apt, asked of the ISO just built, with the clock set back to 2013:
+# Both entries of the boot menu, and what iso/late asks of apt, asked of the ISO just built, with the clock set back to 2013:
 #   tools/sandbox.sh /repo/tests/check-medium.sh   (the last step of make iso)
 # Every package late may install, with all it depends on, has to come from the medium alone, and at any
 # date: a laptop whose clock battery has died starts in some past year, and apt then calls a newer Release
@@ -13,6 +13,15 @@ mkdir -p "$work"/{tree,etc/sources.list.d,etc/preferences.d,lists/partial,archiv
 : > "$work/status"  # nothing installed yet: the most apt can be asked for
 xorriso -osirrox on -indev "$iso" -extract /dists "$work/tree/dists" -extract /pool "$work/tree/pool" \
   -extract /karchi "$work/tree/karchi" > /dev/null 2>&1
+# The entry with speech: in both menus (UEFI and an old BIOS), and its installer has a voice and our answers.
+xorriso -osirrox on -indev "$iso" -extract /boot/grub/grub.cfg "$work/grub.cfg" \
+  -extract /isolinux/menu.cfg "$work/menu.cfg" -extract /install.amd/gtk/initrd.gz "$work/speech.gz" > /dev/null 2>&1
+grep -q 'speakup.synth=soft' "$work/grub.cfg" && grep -q 'speakup.synth=soft' "$work/menu.cfg" \
+  || { echo 'check-medium: a boot menu has no entry with speech' >&2; exit 1; }
+zcat "$work/speech.gz" > "$work/speech"
+cpio --quiet -t < "$work/speech" | grep -x 'usr/bin/espeakup' > /dev/null && grep -qa 'sh /cdrom/karchi/questions' "$work/speech" \
+  || { echo 'check-medium: the installer with speech lacks espeakup or our answers' >&2; exit 1; }
+rm "$work/speech"
 ln -sfn "$work/tree" /media/karchi  # where late mounts the medium in the new system
 
 # late's own words, as they are on the ISO, so that this check cannot drift from it

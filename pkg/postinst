@@ -27,6 +27,10 @@ if [ -z "${2:-}" ] || dpkg --compare-versions "$2" lt "1:0.52~"; then
   systemctl mask upower.service > /dev/null 2>&1 || true
   if [ -d /run/systemd/system ]; then systemctl stop upower.service || true; fi
 fi
+# Speech on the console is there for whoever needs it and off for the rest (espeakup.service.d/10-karchi.conf). The
+# login greeting looks at the same file as any user; the one secret of this folder is readable to root alone.
+[ -e /etc/karchi/screen-reader ] || systemctl disable espeakup.service > /dev/null 2>&1 || true
+if [ -d /etc/karchi ]; then chmod 755 /etc/karchi; fi
 # earlyoom now starts with the rules of its drop-in (10-karchi.conf).
 if [ -d /run/systemd/system ]; then
   systemctl daemon-reload || true

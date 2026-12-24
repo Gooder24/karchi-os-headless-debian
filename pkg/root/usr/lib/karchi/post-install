@@ -49,7 +49,7 @@ if [[ -n ${KARCHI_WIFI_SSID:-} ]]; then
 fi
 
 if [[ -n ${KARCHI_TAILSCALE_KEY:-} ]]; then
-  install -d -m 700 /etc/karchi
+  install -d /etc/karchi  # the key itself is for root alone
   (umask 077; printf '%s\n' "$KARCHI_TAILSCALE_KEY" > /etc/karchi/tailscale-authkey)
 fi
 

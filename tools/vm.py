@@ -9,6 +9,8 @@
   vm.py manual [image]  start the way a real machine does: from a USB stick with the ISO written to it (or from
                         the image of another stick, such as one with Ventoy), through the boot menu, two disks, no
                         answers; then by hand with key, type and shot. The installed disk starts with "up".
+                        What its sound card plays goes to sound.wav next to the screenshots: the menu's entry with
+                        speech can be listened to.
   vm.py key <combo...>  press keys in the running VM: ret, tab, down, meta_l-d, alt-f4
   vm.py type <text>     type text
   vm.py shot            PNG of the screen once it has stopped changing; prints its path
@@ -313,7 +315,8 @@ def manual(image=None):
     fresh_machine()
     fresh_disk('other.img', 2)  # with two disks the installer asks which one
     qemu('install.log', '-drive', f'if=virtio,format=raw,file={VM / "other.img"}', *stick(image or newest_iso()),
-         '-nic', 'none', '-no-reboot')
+         '-audiodev', f'wav,id=sound,path={VM / "sound.wav"}', '-device', 'intel-hda',
+         '-device', 'hda-output,audiodev=sound', '-nic', 'none', '-no-reboot')
     print('started; vm.py shot, vm.py key ret, vm.py type <text>')
 
 

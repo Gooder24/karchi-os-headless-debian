@@ -65,8 +65,8 @@ Boot on), `debian-installer` that knows partitioning, firmware and boot loaders 
 updates that work from the first day.
 
 The ISO is Debian's official netinst with three changes (see [How the ISO is made](#how-the-iso-is-made)): the
-installer's answers, a boot menu with one entry, and a folder with our packages and every package the netinst
-lacks. It installs offline, asks three things up front and then needs nobody:
+installer's answers, a boot menu with two entries (the second installs with speech), and a folder with our packages
+and every package the netinst lacks. It installs offline, asks three things up front and then needs nobody:
 
 - the machine's name, the user and their password (root stays locked; the user has `sudo`);
 - the time zone, the Wi-Fi network and its password, and a Tailscale auth key, each of which may stay empty;
@@ -165,12 +165,25 @@ each a little differently. So:
 `fastfetch` at every interactive login, on the console and over SSH; the Slovak QWERTY keyboard with the
 `Lat2` console font; the machine name `karchi-server` offered by the installer. Change these for your own build.
 
+### 8. With a screen reader (this repository)
+
+`espeakup` speaks on the console, from the machine's own sound card. It is installed everywhere and silent until asked:
+
+```
+sudo mkdir -p /etc/karchi && sudo touch /etc/karchi/screen-reader && sudo systemctl enable --now espeakup
+```
+
+The same file takes the logo out of the greeting at login, also over SSH, where your own computer's screen reader would
+read it in front of every line. Installing with the menu's speech entry does all of this by itself. Off again:
+`sudo rm /etc/karchi/screen-reader && sudo systemctl disable --now espeakup`.
+With speech switch the display with `Ctrl + Alt + D`, not `SUPER + D` (why: [ACCESSIBILITY.md](ACCESSIBILITY.md#known-limitations)).
+
 ## Install on a real machine
 
 Copy the ISO onto a Ventoy stick next to the others (`make usb DIR=/run/media/$USER/Ventoy/ISO`, nothing is
 erased), or write it to a stick of its own. The machine starts through **UEFI** (Secure Boot may stay on,
 Debian's boot loader is signed) or through an old BIOS without UEFI (laptops from about 2012 and older): the
-ISO then shows the same one entry, and the disk gets a 1 MB partition #1 for GRUB in front of the other two.
+ISO then shows the same two entries, and the disk gets a 1 MB partition #1 for GRUB in front of the other two.
 
 The installer asks in this order, then needs nobody:
 
@@ -299,7 +312,9 @@ Debian's official netinst stays as it is except for three things:
    knows. An answer that is not in that list the installer silently replaces with the default `us`, and the
    installed system then inherits it. The build therefore runs the keyboard step in the installer's own
    userland and fails unless the keyboard of `preseed.cfg` comes out of it unchanged.
-2. The boot menu has one entry and starts it by itself after 5 seconds.
+2. The boot menu has our entry, which starts by itself after 5 seconds, and Debian's "Install with speech
+   synthesis" (the key `s`, on an old BIOS then Enter), which asks the same questions aloud. Speech needs
+   Debian's graphical initrd, which gets the same additions as the text one.
 3. A folder `/karchi` is added: our scripts, and `pool/` with our packages (`karchi-headless`, and
    `laptop-server` and `reboot-when-idle` built from `parts/`) and the packages the netinst lacks (`iwd`,
    `systemd-resolved`, `keyd`, `fastfetch`, `systemd-zram-generator`, `tailscale`, `unattended-upgrades` and
@@ -389,7 +404,7 @@ Everything after the power button press runs unattended.
 | `iso/sk-qwerty.ekmap` | Slovak QWERTY for the installer: its own table of keymaps lacks this variant |
 | `iso/questions`, `iso/templates` | our questions: time zone, Wi-Fi network and password, Tailscale auth key, disk |
 | `iso/late` | the installer's last step: our packages from the medium, then `post-install` with the answers |
-| `iso/grub-entry.cfg` | the boot menu's only entry |
+| `iso/grub-entry.cfg` | the boot menu's two entries: the installer, and the installer with speech |
 | `tools/sandbox.sh` | a Debian userland without root (bubblewrap); the build runs in it |
 | `tools/build-iso.sh` | builds the ISO |
 | `tools/vm.py` | the test VM: installation, start, checks, keys, screenshots |

@@ -77,19 +77,28 @@ The owner of accessibility for this repository is the repository owner, Gooder24
 - **Language:** the installer runs in English (en_US.UTF-8). The keyboard is Slovak QWERTY, in the installer and in the
   installed system.
 - **Ways in:** the physical console, and SSH through Tailscale.
-- **Assistive technology:** Orca 48.1 on `karchi-doctor`, `fastfetch` and the README (19 November 2026); not in the
-  installer, which has no speech yet (#10). See [Checks](#checks).
+- **Assistive technology:** Orca 48.1 on `karchi-doctor`, `fastfetch` and the README (19 November 2026), and the
+  installer's own speech (speakup with espeak-ng) in a VM (24 December 2026). See [Checks](#checks).
 
 ## Known limitations
 
 - **The installer's dialogs.** The test VM answers the installer's questions from the kernel command line, so it never
-  sees the dialogs. Go Back in our own questions now returns to the previous one and, from the first, to the
-  main menu (#8, #9, re-checked by hand on 19 November 2026); #3 remains incomplete.
-  No screen reader can read them yet: the boot menu has no speech synthesis entry (#10).
-- **The console display.** After the start the display is switched off. On the machine itself, `SUPER + D` or `Ctrl + Alt + D` lights it.
-  The console has no screen reader yet, so whether a person can work at it in that state cannot be tested before #7.
-- **Local screen reader.** No `brltty` or `espeakup` setup is supplied by `pkg/` (#7). SSH from a machine
-  with the user's own screen reader is a possible route after networking and access setup; it does not cover installation.
+  sees the dialogs. Go Back in our own questions returns to the previous one and, from the first, to the
+  main menu (#8, #9, re-checked by hand on 19 November 2026).
+  A screen reader reads them only when the installation starts with the menu's speech entry (`s`, on an old BIOS then
+  Enter); see Checks.
+- **Another disk after "Write the changes to disks?".** No writes nothing, but the same question comes back. Escape
+  leads to the installer's main menu, and "Partition disks" there ends with "No root file system". To choose another
+  disk, start the machine from the stick again.
+- **Numbers in the speech installer.** It asks for a choice by its number, and on the Slovak keyboard the digits of
+  the top row need Shift (`Shift+1`); without it the list is only read again.
+- **The console display.** After the start the display is switched off. On the machine itself, `SUPER + D` or
+  `Ctrl + Alt + D` lights it. Speech works while it is dark. With speech use `Ctrl + Alt + D`: after `SUPER + D` the
+  screen reader takes Super as still held, and Enter and some letters (`h`, `i`, `j`, `k`, `l`, `o`, `r`) do nothing
+  until Super is pressed once more.
+- **Local screen reader.** `espeakup` is installed and silent until asked for; the README says how, under "With a screen
+  reader". Braille displays (`brltty`) are not set up. SSH from a machine with the user's own screen reader is another
+  route after the installation.
 
 ## Dependencies
 
@@ -97,7 +106,8 @@ Dependencies that show text or ask questions, and what is known about them:
 
 - **debian-installer:** the text dialogs of the installer; see Known limitations.
 - **The Linux console:** KarchiOS sets the `Lat2` console codeset for it. Its readability has not been tested.
-- **fastfetch:** prints a system summary at each login. A screen reader reads its logo in front of every line (#11).
+- **fastfetch:** prints a system summary at each login. A screen reader reads its logo in
+  front of every line, so with `/etc/karchi/screen-reader` the greeting comes without it.
 - **laptop-server:** switches the display off; see Known limitations.
 - **Tailscale:** gives the SSH access. Its own interface is not used here.
 - **Chromium:** installed for agents, which run it headless. No interface of this project is built on it.
@@ -129,7 +139,7 @@ This section records what has been run. A check counts as done only when its res
 without alternative text, and vague link text. It is configured in `.github/workflows/accessibility.yml`. Local run on
 16 November 2026: no problems.
 
-### Keyboard-only check (partial, 18 November 2026, tracked in #3)
+### Keyboard-only check (18 November 2026, finished on 24 December 2026)
 
 Repeat on a test machine or VM without a mouse:
 
@@ -170,9 +180,8 @@ Debian time-zone question, partition recipe/label/swap and existing LVM/RAID rem
 and package/task selection, popularity contest, GRUB target/fallback and final reboot notice. This run does not
 claim keyboard coverage of those hidden paths or other disk layouts.
 
-Step 1 is incomplete: installation questions were exercised, but GRUB navigation was not captured.
-Step 2 failed: #8 and #9 prevent the required return paths; hostname Go Back and write-confirmation No are
-also unverified. #3 remains open. The installer was not changed in this audit.
+In that run step 1 was incomplete (GRUB navigation was not captured) and step 2 failed (#8, #9; hostname Go Back and
+write-confirmation No not reached). The two re-checks below close both. The installer was not changed in this audit.
 
 Re-check of Go Back after the fix of #8 and #9, 19 November 2026, same VM setup, ISO
 `karchios-headless-debian-2026.11.19-x86_64.iso` (SHA256 `b57eacb9c339c513fd985512fa1194a7c19279e0d7dc0cfbe3170a3c8ac85a09`),
@@ -182,8 +191,18 @@ with its answer kept; Go Back from the Tailscale key returned to the Wi-Fi passw
 install" returned to the Tailscale key. Go Back from each question in turn led back to the time zone and from it
 to the installer's main menu, with "Partition disks" selected and no error. Enter there asked our questions
 again with the earlier answers as defaults (a password field is always empty, as Debian's own are), and after
-them "Write the changes to disks?" listed only `vda`, the disk chosen. The No path of that confirmation and the
-GRUB menu remain unverified.
+them "Write the changes to disks?" listed only `vda`, the disk chosen.
+
+Re-check of what was left, 24 December 2026, QEMU with UEFI on another Debian 13 host, 1 GiB RAM, ISO
+`karchios-headless-debian-2026.12.24-x86_64.iso` (SHA256
+`e9d6f8ffa40ab9bbb39e6a236297e83e1d0d8d658efd1cbe40971c40ef965a41`), keyboard through `tools/vm.py` only:
+
+- **GRUB menu:** Down and Up move the highlighted bar between the two entries, and the first arrow stops the
+  5-second countdown. The menu of an old BIOS (seen in the same VM without UEFI) moves the same way.
+- **Hostname:** Tab goes from the field to Continue and then to Go Back, each visibly highlighted; Enter on Go Back
+  leads to the main menu.
+- **Write changes to disks:** Tab moves between Yes and No. No, pressed twice, brought the same question back; both
+  virtual disks still held no data. What follows from there is under Known limitations.
 
 Step 3 passed for keyboard operation in this VM: the first-boot display was dark; `SUPER + D` showed
 the login prompt and hid it again (124/125, 126/127); `Ctrl + Alt + D` did the same (129/130, 132/133).
@@ -195,6 +214,20 @@ Its entire output and the returned shell prompt are visible in 141: status words
 was used. The installation finished and powered off automatically; `up` then hit its expected 240-second test-key
 SSH timeout, after which only console keys were used. The VM was stopped and its PID confirmed absent afterward.
 
+### Installation with speech (24 December 2026)
+
+Same VM and ISO as the re-check of 24 December 2026 above, with a sound card whose output QEMU writes to a file. The
+key `s` in the boot menu starts the entry with UEFI; with an old BIOS it selects the entry and Enter starts it. The
+whole installation was answered from the keyboard, with UEFI. An agent ran it: what was said was turned back into text
+by a speech recognizer (faster-whisper small.en) and compared with the screen. No person has listened to it yet.
+
+- **The installer:** progress, the explanations and the choices are read as they appear, for example "one more
+  confirmation follows" and the two disks with their numbers. The agent answered faster than the voice reads, which
+  cuts the reading short, so not every question was heard to its end.
+- **The installed system:** speaks after its first start without any setting, with the display dark: the login
+  prompt, and after a blind login every line of `karchi-doctor`, `WARN` among them. The greeting comes without the logo.
+- **Not checked:** real hardware and its sound card, the volume, the whole installation with an old BIOS, braille.
+
 ### Screen reader check (19 November 2026)
 
 Orca 48.1 with speech-dispatcher 0.12.0 on thinkpad-e540 (KarchiOS Headless, karchi-headless 2026.11.11), commands
@@ -202,15 +235,12 @@ typed into lxterminal as they would be over SSH; the README as GitHub renders it
 with `citacka` (karchi-skills), which writes down the text Orca sends to the synthesizer: the words, not the voice.
 The transcripts are in [this gist](https://gist.github.com/Gooder24/f2446d346e695aaa6b8d2a8436a0fbd3).
 
-- **The installer's questions:** not read. The installer has no screen reader: the ISO's boot menu lost Debian's
-  speech synthesis entry (#10), and the installed system has no console screen reader either (#7). None of the
-  seven questions (the machine's name; the user and password; the time zone; the Wi-Fi network and password; the
-  Tailscale auth key; where to install; the confirmation) nor their options and answer fields can be heard until
-  #10 is fixed; then this check is repeated in the VM with speech.
+- **The installer's questions:** not read then, the ISO had no speech (#10, #7); see the section above.
 - **`karchi-doctor`:** every line is read as it appears, status word first (`ok    no failed service`); when the
   window scrolls, Orca reads a few lines twice. In flat review every line is read in order; the first
   line above the prompt is read twice. All lines were `ok` on this machine, so no `WARN` or `FAIL` line was heard.
-- **`fastfetch`:** the logo is read in front of each line of the summary (#11).
+- **`fastfetch`:** the logo is read in front of each line of the summary (#11). Since 24 December 2026 the greeting
+  leaves the logo out on a machine with `/etc/karchi/screen-reader`.
 - **README:** the layer diagram, drawn with box characters, and two blocks of commands with aligned descriptions
   read badly; they are lists now (`3fd9d4d`).
 - **Not checked:** braille, NVDA or VoiceOver over SSH, and a voice's pronunciation of the symbols in code.

@@ -37,6 +37,13 @@ for device in /sys/bus/pci/devices/*; do
     0x0280*) packages="$packages firmware-iwlwifi" ;;
   esac
 done
+# Installed with speech (the second entry of the boot menu): the installed console speaks as well, and alsa-utils
+# brings back the volume the installer had. Its voice and sound card the installer copies by itself.
+if grep -q 'speakup.synth=' /proc/cmdline; then
+  mkdir -p /target/etc/karchi
+  : > /target/etc/karchi/screen-reader
+  packages="$packages alsa-utils"
+fi
 test_key=$(answer karchi/test-key)
 [ -z "$test_key" ] || packages="$packages openssh-server"
 

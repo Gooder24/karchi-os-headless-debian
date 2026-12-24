@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds the ISO, inside the sandbox: tools/sandbox.sh /repo/tools/build-iso.sh   (make iso)
 # Debian's official netinst ISO stays as it is except for three things: the answers (iso/preseed.cfg) inside
-# the installer's initrd, a boot menu with one entry, and /karchi with our scripts, our packages and the
+# the installer's initrds, a boot menu with two entries, and /karchi with our scripts, our packages and the
 # packages the netinst lacks. Result: /cache/out/<name>.iso, and next to it the installer's kernel and initrd
 # for the test.
 set -euo pipefail
@@ -25,7 +25,7 @@ if [[ ! -e $netinst ]]; then
 fi
 
 rm -rf "$work"
-mkdir -p "$pool" "$apt"/{lists,archives}/partial "$stage"/{install.amd,boot/grub,isolinux} /cache/out
+mkdir -p "$pool" "$apt"/{lists,archives}/partial "$stage"/{install.amd/gtk,boot/grub,isolinux} /cache/out
 debconf-set-selections --checkonly /repo/iso/preseed.cfg
 
 # --- our packages --------------------------------------------------------------------------------------------
@@ -64,43 +64,51 @@ index
 cp /repo/iso/{questions,late,templates} "$stage/karchi/"
 xorriso -osirrox on -indev "$netinst" \
   -extract /install.amd/initrd.gz "$stage/install.amd/initrd.gz" \
+  -extract /install.amd/gtk/initrd.gz "$stage/install.amd/gtk/initrd.gz" \
   -extract /install.amd/vmlinuz "$work/vmlinuz" \
   -extract /boot/grub/grub.cfg "$work/grub.cfg" \
   -extract /isolinux/isolinux.cfg "$work/isolinux.cfg" \
   -extract /md5sum.txt "$work/md5sum.txt" 2> /dev/null
-chmod u+w "$stage/install.amd/initrd.gz" "$work"/{grub.cfg,isolinux.cfg,md5sum.txt}
+chmod u+w "$stage"/install.amd/{,gtk/}initrd.gz "$work"/{grub.cfg,isolinux.cfg,md5sum.txt}
 # The kernel unpacks every archive of an initrd in turn: ours adds /preseed.cfg, which the installer reads
 # before its first question, and replaces two files of the installer so that it knows Slovak QWERTY: its table
 # of keymaps, and the list of keyboards its question accepts. An answer that is not in that list debconf
 # replaces with the default, "us", without a word, and the installed system then inherits "us" as well.
 keymaps=usr/share/console-setup/pc105.ekmap.gz
 templates=var/lib/dpkg/info/console-setup-udeb.templates
-installer=$work/installer  # the installer's userland; its device nodes cannot be made here and are not needed
-mkdir -p "$installer" "$work/initrd"/{"${keymaps%/*}","${templates%/*}"}
-(cd "$installer" && zcat "$stage/install.amd/initrd.gz" | cpio --quiet -id -f 'dev/*')
-cp /repo/iso/preseed.cfg "$work/initrd/"
-{ zcat "$installer/$keymaps"; cat /repo/iso/sk-qwerty.ekmap; } | gzip -9 > "$work/initrd/$keymaps"
-sed -e '/^Template: keyboard-configuration\/xkb-keymap$/,/^$/{' -e 's/^Choices-C: .*/&, sk(qwerty)/;t' \
-  -e 's/^Choices[^:]*: .*/&, Slovak (QWERTY)/' -e '}' "$installer/$templates" > "$work/initrd/$templates"
-# The installer's own tool, asked the way the installer asks: the last line for a key is the one that counts.
-composed=$(sh "$installer/usr/bin/ckbcomp-mini" "-I$work/initrd/${keymaps%/*}" sk qwerty)
-[[ $(grep '^keycode 21 =' <<< "$composed" | tail -1) == 'keycode 21 = +U+0079 '* && $(grep -c '^keycode' <<< "$composed") -gt 100 ]] \
-  || { echo 'the keymap of the installer does not come out as Slovak QWERTY' >&2; exit 1; }
-# The installer's keyboard step, run in its own userland on the files it will start with: the keyboard has to
-# come out of it as the preseed asks.
-cp -a "$work/initrd/." "$installer/"
 asked=$(sed -n 's|^d-i keyboard-configuration/xkb-keymap select ||p' /repo/iso/preseed.cfg)
-kept=$(chroot "$installer" sh -c '
-  debconf-loadtemplate d-i /var/lib/dpkg/info/*.templates > /dev/null
-  sh /lib/debian-installer-startup.d/S30initrd-preseed
-  DEBIAN_FRONTEND=noninteractive /usr/share/console-setup/keyboard-configuration.config
-  debconf-get keyboard-configuration/xkb-keymap') || true
-[[ -n $asked && $kept == "$asked" ]] \
-  || { echo "the installer turns the keyboard \"$asked\" of iso/preseed.cfg into \"$kept\"" >&2; exit 1; }
-(cd "$work/initrd" && printf '%s\n' preseed.cfg "$keymaps" "$templates" | cpio --quiet -o -H newc -R 0:0 | gzip -9) >> "$stage/install.amd/initrd.gz"
-# The netinst's menu up to its first entry (font, colours, theme), then our one entry.
+add_ours() {  # add_ours <initrd> <work folder>
+  local initrd=$1 ours=$2/ours composed kept
+  local installer=$2/installer  # the installer's userland; its device nodes cannot be made here and are not needed
+  mkdir -p "$installer" "$ours"/{"${keymaps%/*}","${templates%/*}"}
+  (cd "$installer" && zcat "$initrd" | cpio --quiet --no-preserve-owner -id -f 'dev/*')
+  cp /repo/iso/preseed.cfg "$ours/"
+  { zcat "$installer/$keymaps"; cat /repo/iso/sk-qwerty.ekmap; } | gzip -9 > "$ours/$keymaps"
+  sed -e '/^Template: keyboard-configuration\/xkb-keymap$/,/^$/{' -e 's/^Choices-C: .*/&, sk(qwerty)/;t' \
+    -e 's/^Choices[^:]*: .*/&, Slovak (QWERTY)/' -e '}' "$installer/$templates" > "$ours/$templates"
+  # The installer's own tool, asked the way the installer asks: the last line for a key is the one that counts.
+  composed=$(sh "$installer/usr/bin/ckbcomp-mini" "-I$ours/${keymaps%/*}" sk qwerty)
+  [[ $(grep '^keycode 21 =' <<< "$composed" | tail -1) == 'keycode 21 = +U+0079 '* && $(grep -c '^keycode' <<< "$composed") -gt 100 ]] \
+    || { echo 'the keymap of the installer does not come out as Slovak QWERTY' >&2; exit 1; }
+  # The installer's keyboard step, run in its own userland on the files it will start with: the keyboard has to
+  # come out of it as the preseed asks.
+  cp -a "$ours/." "$installer/"
+  kept=$(chroot "$installer" sh -c '
+    debconf-loadtemplate d-i /var/lib/dpkg/info/*.templates > /dev/null
+    sh /lib/debian-installer-startup.d/S30initrd-preseed
+    DEBIAN_FRONTEND=noninteractive /usr/share/console-setup/keyboard-configuration.config
+    debconf-get keyboard-configuration/xkb-keymap') || true
+  [[ -n $asked && $kept == "$asked" ]] \
+    || { echo "the installer turns the keyboard \"$asked\" of iso/preseed.cfg into \"$kept\"" >&2; exit 1; }
+  (cd "$ours" && printf '%s\n' preseed.cfg "$keymaps" "$templates" | cpio --quiet -o -H newc -R 0:0 | gzip -9) >> "$initrd"
+}
+add_ours "$stage/install.amd/initrd.gz" "$work/text"
+# Debian's installer with speech is its graphical one, the only initrd with espeakup.
+add_ours "$stage/install.amd/gtk/initrd.gz" "$work/speech"
+[[ -x $work/speech/installer/usr/bin/espeakup ]] || { echo 'the graphical installer has no espeakup any more' >&2; exit 1; }
+# The netinst's menu up to its first entry (font, colours, theme), then our two entries.
 { sed '/^menuentry/,$d' "$work/grub.cfg"; cat /repo/iso/grub-entry.cfg; } > "$stage/boot/grub/grub.cfg"
-# The same entry for an old BIOS (isolinux): the netinst's start file with our 5 seconds, our menu.
+# The same entries for an old BIOS (isolinux): the netinst's start file with our 5 seconds, our menu.
 sed 's/^timeout 0$/timeout 50/' "$work/isolinux.cfg" > "$stage/isolinux/isolinux.cfg"
 grep -qx 'timeout 50' "$stage/isolinux/isolinux.cfg" || { echo 'the netinst isolinux.cfg has no "timeout 0"' >&2; exit 1; }
 cp /repo/iso/isolinux-menu.cfg "$stage/isolinux/menu.cfg"
