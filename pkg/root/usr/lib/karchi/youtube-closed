@@ -1,0 +1,85 @@
+#!/bin/sh
+# No YouTube video plays through this machine: for an owner who limits their own YouTube on another computer
+# (karchi-youtube of KarchiOS) and does not want this server to be the way around, as a SOCKS tunnel (ssh -D), a
+# browser an agent drives or a download. Off unless the file /etc/karchi/youtube-closed exists:
+#
+#   sudo touch /etc/karchi/youtube-closed && sudo systemctl start karchi-youtube-closed
+#   sudo rm /etc/karchi/youtube-closed && sudo systemctl stop karchi-youtube-closed
+#
+# What is refused: TLS connections that name YouTube's video servers or a known site that shows the videos under another
+# name, on any port and on loopback too. The name is in the first packet, which iptables' string match reads; it marks the
+# connection and nftables resets it. HTTP/3 hides the name, so it is refused and programs take HTTP/2.
+# What still works: youtube.com itself, so transcripts, titles and search; and what comes in over Tailscale to go out
+# here (an exit node), as the computer it comes from has its own limit.
+# One service may keep the videos (an importer of songs): in its unit
+#   [Unit]     After=karchi-youtube-closed.service
+#   [Service]  NFTSet=cgroup:inet:karchi_youtube:allowed
+#
+#   youtube-closed load | unload      karchi-youtube-closed.service (root)
+set -eu
+names='googlevideo.com c.youtube.com yewtu.be invidious. nadeko.net inv.perditum.com piped.video piped.private.coffee pipedapi. poketube. yout-ube.com'
+mark=0x10000000 # one bit of the connection's mark; Tailscale has 0xff0000
+
+unload() {
+  for kind in iptables ip6tables; do
+    for from in OUTPUT 'FORWARD ! -i tailscale0'; do
+      # shellcheck disable=SC2086
+      while $kind -w -t mangle -D $from -j KARCHI-YOUTUBE-HELLO 2> /dev/null; do :; done
+    done
+    for chain in KARCHI-YOUTUBE-HELLO KARCHI-YOUTUBE; do
+      $kind -w -t mangle -F $chain 2> /dev/null || true
+      $kind -w -t mangle -X $chain 2> /dev/null || true
+    done
+  done
+}
+
+case ${1:-} in
+load)
+  # `allowed` stays when the rules are loaded again: a service joins it only when it starts.
+  nft -f - << END
+table inet karchi_youtube {
+  set allowed { type cgroupsv2; }
+  chain out { type filter hook output priority filter; policy accept; }
+  chain through { type filter hook forward priority filter; policy accept; }
+  chain closed { }
+}
+flush table inet karchi_youtube
+table inet karchi_youtube {
+  chain closed {
+    udp dport 443 @th,64,1 1 @th,72,32 { 1, 0x6b3343cf } reject
+    ct mark & $mark == 0 accept
+    tcp flags & rst != 0 accept comment "the reset below on its way back to the program"
+    meta l4proto tcp reject with tcp reset
+    reject
+  }
+  chain out { socket cgroupv2 level 2 @allowed accept; jump closed; }
+  chain through { iifname "tailscale0" accept; jump closed; }
+}
+END
+  unload
+  for kind in iptables ip6tables; do
+    # a handshake record at the start of what TCP carries
+    [ $kind = iptables ] && hello='0>>22&0x3C@12>>26&0x3C@0>>16=0x1603' || hello='52>>26&0x3C@40>>16=0x1603'
+    {
+      printf '*mangle\n:KARCHI-YOUTUBE - [0:0]\n:KARCHI-YOUTUBE-HELLO - [0:0]\n'
+      echo "-A KARCHI-YOUTUBE-HELLO -p tcp -m u32 --u32 $hello -g KARCHI-YOUTUBE"
+      # on 443 the first packets whatever they are, should the hello come in pieces
+      echo "-A KARCHI-YOUTUBE-HELLO ! -o lo -p tcp --dport 443 -m connbytes --connbytes 0:15 --connbytes-dir original --connbytes-mode packets -g KARCHI-YOUTUBE"
+      for name in $names; do
+        echo "-A KARCHI-YOUTUBE -m string --algo bm --icase --string $name -j CONNMARK --set-xmark $mark/$mark"
+      done
+      echo "-I OUTPUT -j KARCHI-YOUTUBE-HELLO"
+      echo "-I FORWARD ! -i tailscale0 -j KARCHI-YOUTUBE-HELLO"
+      echo COMMIT
+    } | $kind-restore -w --noflush
+  done
+  ;;
+unload)
+  nft delete table inet karchi_youtube 2> /dev/null || true
+  unload
+  ;;
+*)
+  echo 'usage: youtube-closed load | unload' >&2
+  exit 2
+  ;;
+esac

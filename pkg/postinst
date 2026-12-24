@@ -27,4 +27,6 @@ if [ -d /run/systemd/system ]; then
   systemctl daemon-reload || true
   systemctl enable earlyoom > /dev/null 2>&1 || true
   systemctl restart earlyoom || true
+  # Its rules may be new; without /etc/karchi/youtube-closed it does nothing.
+  systemctl reload-or-restart karchi-youtube-closed || true
 fi

@@ -1,0 +1,16 @@
+# See /usr/lib/karchi/youtube-closed. The unit is linked into multi-user.target and waits for the owner's file.
+[Unit]
+Description=No YouTube video plays through this machine
+ConditionPathExists=/etc/karchi/youtube-closed
+After=nftables.service docker.service
+Before=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/karchi/youtube-closed load
+ExecReload=/usr/lib/karchi/youtube-closed load
+ExecStop=/usr/lib/karchi/youtube-closed unload
+
+[Install]
+WantedBy=multi-user.target

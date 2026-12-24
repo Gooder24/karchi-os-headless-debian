@@ -71,6 +71,10 @@ if command -v disk-strazca > /dev/null; then
   fi
 fi
 
+if [[ $(systemctl show karchi-youtube-closed -p ConditionResult --value) == yes || $(systemctl is-failed karchi-youtube-closed) == failed ]]; then
+  check 'no YouTube video plays through this machine' all_units is-active karchi-youtube-closed
+fi
+
 echo 'the laptop (laptop-server check)'
 laptop-server check || failed=1
 

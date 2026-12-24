@@ -14,6 +14,9 @@ unattended, several at a time, next to long-running services. `karchi-doctor` sa
   (github.com/Gooder24/karchi-os-headless-debian, `pkg/control`), not only in this machine's `apt install`.
 - Web pages and UIs: `chromium --headless=new --window-size=1366,768 --screenshot=<file.png> <url>`, or Playwright
   with `executablePath: '/usr/bin/chromium'`; no browser download is needed. Close every browser you start.
+- YouTube: when `systemctl is-active karchi-youtube-closed` says active, the owner limits their own YouTube and this machine
+  refuses its video servers, so that it is no way around. Transcripts, titles and search work (`yt-dlp --skip-download`);
+  a reset connection to googlevideo.com is that lock, not a fault: do not look for a way past it, say so instead.
 
 ## Sharing the machine
 - Before a heavy job (a VM, an ISO or a large build, several browsers) look at `free -h` and `uptime`. With less

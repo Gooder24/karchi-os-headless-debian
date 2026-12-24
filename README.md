@@ -128,6 +128,15 @@ For Claude Code to say when it works, merge `/usr/share/reboot-when-idle/claude-
 `FAIL` with exit code 1. A machine's own checks are executables in `~/.config/karchi-doctor.d`:
 each prints its own `ok`/`WARN`/`FAIL` lines and exits non-zero when what it checks is broken.
 
+### No YouTube video through the server (off unless you want it)
+
+For an owner who limits their own YouTube on another computer: `sudo touch /etc/karchi/youtube-closed && sudo systemctl
+start karchi-youtube-closed`, and from then on, also after a restart, YouTube's video servers and the known mirrors are
+refused for every program, HTTP/3 with them. A tunnel (`ssh -D`), a browser an agent drives or a download then gives no
+video, while youtube.com itself, and so transcripts, titles and search, works. Machines that use this one as their exit node
+are left alone. `/usr/lib/karchi/youtube-closed` says how, and how one service keeps the videos. It is no lock against
+someone with `sudo`.
+
 ### 6. What agents get (this repository)
 
 Measured on the three machines this runs on (`asus`, `dell`, `e540`), 30 days of Claude Code transcripts up to
