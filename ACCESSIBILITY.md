@@ -87,7 +87,7 @@ The owner of accessibility for this repository is the repository owner, Gooder24
   main menu (#8, #9, re-checked by hand on 19 November 2026); #3 remains incomplete.
   No screen reader can read them yet: the boot menu has no speech synthesis entry (#10).
 - **The console display.** After the start the display is switched off. On the machine itself, `SUPER + D` or `Ctrl + Alt + D` lights it.
-  Whether a screen reader user can work at the console in that state has not been tested. Tracked in #5.
+  The console has no screen reader yet, so whether a person can work at it in that state cannot be tested before #7.
 - **Local screen reader.** No `brltty` or `espeakup` setup is supplied by `pkg/` (#7). SSH from a machine
   with the user's own screen reader is a possible route after networking and access setup; it does not cover installation.
 
