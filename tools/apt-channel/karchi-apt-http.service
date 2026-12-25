@@ -6,7 +6,8 @@ Wants=network-online.target
 [Service]
 User=www-data
 Group=www-data
-ExecStart=/usr/bin/busybox httpd -f -p asus:8770 -h /srv/karchi-apt
+# Listens on this machine's own Tailscale address (not written here: the repo is public).
+ExecStart=/bin/sh -c 'exec /usr/bin/busybox httpd -f -p "$$(/usr/bin/tailscale ip -4 | head -n1):8770" -h /srv/karchi-apt'
 Restart=on-failure
 RestartSec=10
 NoNewPrivileges=true

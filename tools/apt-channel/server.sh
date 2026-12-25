@@ -34,4 +34,4 @@ systemctl daemon-reload
 systemctl enable --now karchi-apt-http.service
 systemctl start karchi-apt-publish.service
 systemctl enable --now karchi-apt-publish.timer
-echo "Signed channel: http://asus:8770/ (public key fingerprint $fingerprint)"
+echo "Signed channel: http://$(tailscale ip -4 | head -n1):8770/ (public key fingerprint $fingerprint)"

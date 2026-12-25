@@ -226,7 +226,7 @@ Updates install themselves; `sudo apt update && sudo apt full-upgrade` does it a
 ### KarchiOS package channel
 
 The three home servers (asus, dell and e540) use the signed APT archive at
-`http://asus:8770/`, reachable only over Tailscale. Debian's existing daily
+`http://<asus Tailscale address>:8770/`, reachable only over Tailscale. Debian's existing daily
 `unattended-upgrades` installs `karchi-headless`, `laptop-server` and `reboot-when-idle` from it;
 the existing reboot policy stays with `reboot-when-idle`. A client needs no new daemon or timer.
 
@@ -265,7 +265,7 @@ Enroll each client using the public key copied from asus over the existing SSH c
 unverified HTTP key download); the public key is `/srv/karchi-apt/archive-keyring.gpg` on asus:
 
 ```
-sudo tools/apt-channel/client.sh enable http://asus:8770 /path/to/archive-keyring.gpg
+sudo tools/apt-channel/client.sh enable http://<asus Tailscale address>:8770 /path/to/archive-keyring.gpg
 sudo apt-get update
 sudo apt-get install karchi-headless
 apt-cache policy karchi-headless laptop-server reboot-when-idle
