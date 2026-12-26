@@ -10,7 +10,7 @@ unattended, several at a time, next to long-running services. `karchi-doctor` sa
   `~/.local/bin`, `~/.bun/bin`, `~/.cargo/bin`, `~/go/bin` or mise (`/usr/lib/karchi/agent-path`).
 - Disk health: `sudo smartctl -H -A /dev/<disk>` (smartmontools; `smartd` watches the disks and logs to the journal).
 - Screen reader checks: Orca runs without a display or sound in its own Xvfb (orca, speech-dispatcher, xvfb,
-  xdotool, lxterminal); `citacka` from the karchi-skills repository turns what it says into a text transcript.
+  xdotool, lxterminal).
 - A tool that is missing and other agents will need too belongs in the `Depends` of karchi-headless
   (github.com/Gooder24/karchi-os-headless-debian, `pkg/control`), not only in this machine's `apt install`.
 - Web pages and UIs: `chromium --headless=new --window-size=1366,768 --screenshot=<file.png> <url>`, or Playwright
